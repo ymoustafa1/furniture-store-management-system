@@ -4,21 +4,21 @@ A menu-driven C++17 project for managing furniture inventory, customer accounts,
 
 | Folder | Scope |
 | --- | --- |
-| [src/](src/) | Inventory, accounts, purchases, returns, delivery status, reports, and menu integration |
+| [src/](src/) | One folder per team assignment, plus the shared menu |
 | [data/](data/) | Starter records for products, customers, administrators, and orders |
 | [include/store/](include/store/) | Shared project headers |
 
 ## Team ownership
 
-| Member | File | Scope |
+| Member | Folder | Scope |
 | --- | --- | --- |
-| Kenzy | [inventory.cpp](src/inventory.cpp) | Add, edit, retire, and display furniture. Validate length, width, and height. Customers see active products in stock. Admins see all active products. Keep retired records for past orders and returns. |
-| Ali | [accounts.cpp](src/accounts.cpp) | Register customers with unique usernames, authenticate customers and admins, and clear the session on logout. |
-| Youssef | [orders.cpp](src/orders.cpp) | Check stock before purchasing, deduct stock, and save the order. Store the product name and unit price at purchase so receipts survive catalog edits. Show each customer their own purchases. |
-| Malek | [returns.cpp](src/returns.cpp) | Verify the customer owns the order. Cap returns at the purchased quantity minus earlier returns, restore stock, and save the updated return total. |
-| Amira | [reports.cpp](src/reports.cpp) | Let admins set delivery status and customers view the status of their own orders. Report active products strictly below a stock threshold and count orders for a valid customer, including orders with returns. |
+| Kenzy | [inventory/](src/inventory/) | Add, edit, retire, and display furniture. Validate length, width, and height. Customers see active products in stock. Admins see all active products. Keep retired records for past orders and returns. |
+| Ali | [accounts/](src/accounts/) | Register customers with unique usernames, authenticate customers and admins, and clear the session on logout. |
+| Youssef | [purchases/](src/purchases/) | Check stock before purchasing, deduct stock, and save the order. Store the product name and unit price at purchase so receipts survive catalog edits. Show each customer their own purchases. |
+| Malek | [returns/](src/returns/) | Verify the customer owns the order. Cap returns at the purchased quantity minus earlier returns, restore stock, and save the updated return total. |
+| Amira | [delivery-and-reports/](src/delivery-and-reports/) | Let admins set delivery status and customers view the status of their own orders. Report active products strictly below a stock threshold and count orders for a valid customer, including orders with returns. |
 
-Work on separate branches and verify each part before connecting it to the shared menu. Kenzy owns product storage, Ali owns account storage, and Youssef owns order storage. Purchases and returns update both inventory and orders. If either save fails, restore the prior values and report the failure.
+Work in your assigned folder on a separate branch. Verify your part before connecting it to the shared menu in [menu-integration/](src/menu-integration/). Kenzy owns product storage, Ali owns account storage, and Youssef owns order storage. Purchases and returns update both inventory and orders. If either save fails, restore the prior values and report the failure.
 
 ## Data files
 

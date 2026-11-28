@@ -1,0 +1,5 @@
+O0801|C0801|P0801|Office chair|1300|2|0|pending
+O0802|C0802|P0802|Study desk|1600|1|0|delivered
+O0803|C0801|P0803|Bookshelf|1900|1|0|pending
+O0804|C0802|P0808|Coffee table|3400|1|0|delivered
+O0805|C0801|P0810|Bedside table|4000|2|1|delivered

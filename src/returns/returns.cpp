@@ -10,12 +10,12 @@ using namespace std;
 bool ReturnService::returnProduct(const Session& session, const string& orderId, int quantity, ProductList& inventory, OrderList& orders)
 {
     
-    if (session.role != Role::Customer)
+    if (session.getRole() != CUSTOMER)
     {
         throw runtime_error("Only customers can return products.");
     }
     
-    if(session.accountId.empty())
+    if(session.getAccountId() == "")
     {
         throw runtime_error("Invalid session: account ID is empty.");
     }
@@ -32,7 +32,7 @@ bool ReturnService::returnProduct(const Session& session, const string& orderId,
         throw runtime_error("Order not found.");
     }
     
-    if(order->getCustomerId() != session.accountId)
+    if(order->getCustomerId() != session.getAccountId())
     {
         throw runtime_error("This order doesn't belong to the current customer.");
     }

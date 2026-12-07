@@ -1,299 +1,326 @@
-#include <iostream>
-#include <string>
-#include <stdexcept>
-#include<fstream>
-using namespace std;
+#include "accounts.h"
 
-class Customer
+Customer::Customer(string id, string name, string username, string password)
 {
-private:
-    string id;
-    string name;
-    string username;
-    string password;
-    int CustomerCnt = 0;
+    this->name = name;
+    this->username = username;
+    this->password = password;
+    this->id = id;
+}
 
-public:
-    string getId() const { return id; }
-    string getName() const { return name; }
-    string getUsername() const { return username; }
-    string getPassword() const { return password; }
-
-    Customer() = default;
-    Customer(string name, string username, string password)
-    {
-        this->name = name;
-        this->username = username;
-        this->password = password;
-        id = "C00" + to_string(CustomerCnt);
-        CustomerCnt++;
-    }
-    Customer(string id ,string name, string username, string password)
-    {
-        this->name = name;
-        this->username = username;
-        this->password = password;
-        this->id =id;
-        CustomerCnt++;
-    }
-};
-
-class Admin
+Admin::Admin(string id, string username, string password)
 {
-private:
-    string id;
-    string username;
-    string password;
-    int AdminCnt = 0;
+    this->id = id;
+    this->username = username;
+    this->password = password;
+}
 
-public:
-    string getId() const { return id; }
-    string getUsername() const { return username; }
-    string getPassword() const { return password; }
-
-    Admin() = default;
-    Admin(string username, string password)
-    {
-        this->username = username;
-        this->password = password;
-        id = "A00" + to_string(AdminCnt);
-        AdminCnt++;
-    }
-    Admin(string id , string username, string password)
-    {
-        this->username = username;
-        this->password = password;
-        this->id = id;
-        AdminCnt++;
-    }
-};
-
-struct Cnode
+void CustomerStore::insert(Customer C)
 {
-    Customer C;
-    Cnode* next = nullptr;
-};
+    Cnode* CN = new Cnode();
+    CN->C = C;
+    CN->next = nullptr;
 
-class CustomerStore
+    if (customer_head == nullptr)
+    {
+        customer_head = CN;
+        return;
+    }
+
+    Cnode* current = customer_head;
+    while (current->next != nullptr)
+    {
+        current = current->next;
+    }
+    current->next = CN;
+}
+
+Customer& CustomerStore::search(string id)
 {
-private:
-    Cnode* customer_head;
-
-public:
-    CustomerStore() : customer_head(nullptr) {}
-    Cnode* getCustomerHead()
+    if (customer_head == nullptr)
     {
-        return customer_head;
-    }
-    void insert(Customer C)
-    {
-        Cnode* CN = new Cnode();
-        CN->C = C;
-        CN->next = nullptr;
-
-        if (customer_head == nullptr)
-        {
-            customer_head = CN;
-            return;
-        }
-
-        Cnode* current = customer_head;
-        while (current->next != nullptr)
-        {
-            current = current->next;
-        }
-        current->next = CN;
+        throw runtime_error("Customer list empty , cannot search empty list");
     }
 
-    Customer& search(string id)
+    Cnode* current = customer_head;
+    while (current != nullptr)
     {
-        if (customer_head == nullptr)
+        if (current->C.getId() == id)
         {
-            throw runtime_error("Customer list empty , cannot search empty list");
+            return current->C;
         }
+        current = current->next;
+    }
+    throw runtime_error("Customer not found in list");
+}
 
-        Cnode* current = customer_head;
-        while (current != nullptr)
-        {
-            if (current->C.getId() == id)
-            {
-                return current->C;
-            }
-            current = current->next;
-        }
-        throw runtime_error("Customer not found in list");
+Customer& CustomerStore::search_username_password(string username, string password)
+{
+    if (customer_head == nullptr)
+    {
+        throw runtime_error("Customer list empty , cannot search empty list");
     }
 
-    void deleteCustomer(string id)
+    Cnode* current = customer_head;
+    while (current != nullptr)
     {
-        if (customer_head == nullptr)
+        if (current->C.getUsername() == username && current->C.getPassword() == password)
         {
-            throw runtime_error("Cannot delete from empty list");
+            return current->C;
         }
+        current = current->next;
+    }
+    throw runtime_error("Customer not found in list");
+}
 
-        if (customer_head->C.getId() == id)
+bool CustomerStore::search_username(string username)
+{
+    if (customer_head == nullptr)
+    {
+        return false;
+    }
+
+    Cnode* current = customer_head;
+    while (current != nullptr)
+    {
+        if (current->C.getUsername() == username)
         {
-            Cnode* temp = customer_head;
-            customer_head = customer_head->next;
+            return true;
+        }
+        current = current->next;
+    }
+    return false;
+}
+
+void CustomerStore::deleteCustomer(string id)
+{
+    if (customer_head == nullptr)
+    {
+        throw runtime_error("Cannot delete from empty list");
+    }
+
+    if (customer_head->C.getId() == id)
+    {
+        Cnode* temp = customer_head;
+        customer_head = customer_head->next;
+        delete temp;
+        return;
+    }
+
+    Cnode* current = customer_head;
+    while (current->next != nullptr)
+    {
+        if (current->next->C.getId() == id)
+        {
+            Cnode* temp = current->next;
+            current->next = current->next->next;
             delete temp;
             return;
         }
-
-        Cnode* current = customer_head;
-        while (current->next != nullptr)
-        {
-            if (current->next->C.getId() == id)
-            {
-                Cnode* temp = current->next;
-                current->next = current->next->next;
-                delete temp;
-                return;
-            }
-            current = current->next;
-        }
-
-        throw runtime_error("Customer not found, could not be deleted");
+        current = current->next;
     }
 
-    void display()
-    {
-        if (customer_head == nullptr)
-        {
-            throw runtime_error("Empty list , could not display");
-        }
+    throw runtime_error("Customer not found, could not be deleted");
+}
 
-        Cnode* current = customer_head;
-        while (current != nullptr)
-        {
-            cout << current->C.getId() << "|" << current->C.getName() << "|" << current->C.getUsername() << "|" << current->C.getPassword() << "\n";
-            current = current->next;
-        }
-    }
-};
-
-struct Anode
+string CustomerStore::generateId()
 {
-    Admin A;
-    Anode* next = nullptr;
-};
+    int maxId = -1;
 
-class AdminStore
-{
-private:
-    Anode* admin_head;
-
-public:
-    AdminStore() : admin_head(nullptr) {}
-    Anode* getAdminHead()
+    Cnode* current = customer_head;
+    while (current != nullptr)
     {
-        return admin_head;
-    }
-    void insert(Admin A)
-    {
-        Anode* AN = new Anode();
-        AN->A = A;
-        AN->next = nullptr;
-
-        if (admin_head == nullptr)
+        string idStr = current->C.getId();
+        if (idStr.size() > 1)
         {
-            admin_head = AN;
-            return;
-        }
-
-        Anode* current = admin_head;
-        while (current->next != nullptr)
-        {
-            current = current->next;
-        }
-        current->next = AN;
-    }
-
-    Admin& search(string id)
-    {
-        if (admin_head == nullptr)
-        {
-            throw runtime_error("Admin list empty , cannot search empty list");
-        }
-
-        Anode* current = admin_head;
-        while (current != nullptr)
-        {
-            if (current->A.getId() == id)
+            idStr.erase(0, 1);
+            try
             {
-                return current->A;
+                int idNum = stoi(idStr);
+                if (idNum > maxId)
+                {
+                    maxId = idNum;
+                }
             }
-            current = current->next;
+            catch (const exception&)
+            {
+            }
         }
-        throw runtime_error("Admin not found in list");
+        current = current->next;
     }
 
-    void deleteAdmin(string id)
-    {
-        if (admin_head == nullptr)
-        {
-            throw runtime_error("Cannot delete from empty list");
-        }
+    int nextNum = maxId + 1;
+    return "C00" + to_string(nextNum);
+}
 
-        if (admin_head->A.getId() == id)
+void CustomerStore::display()
+{
+    if (customer_head == nullptr)
+    {
+        throw runtime_error("Empty list , could not display");
+    }
+
+    Cnode* current = customer_head;
+    while (current != nullptr)
+    {
+        cout << current->C.getId() << "|" << current->C.getName() << "|" << current->C.getUsername() << "|" << current->C.getPassword() << "\n";
+        current = current->next;
+    }
+}
+
+void AdminStore::insert(Admin A)
+{
+    Anode* AN = new Anode();
+    AN->A = A;
+    AN->next = nullptr;
+
+    if (admin_head == nullptr)
+    {
+        admin_head = AN;
+        return;
+    }
+
+    Anode* current = admin_head;
+    while (current->next != nullptr)
+    {
+        current = current->next;
+    }
+    current->next = AN;
+}
+
+Admin& AdminStore::search(string id)
+{
+    if (admin_head == nullptr)
+    {
+        throw runtime_error("Admin list empty , cannot search empty list");
+    }
+
+    Anode* current = admin_head;
+    while (current != nullptr)
+    {
+        if (current->A.getId() == id)
         {
-            Anode* temp = admin_head;
-            admin_head = admin_head->next;
+            return current->A;
+        }
+        current = current->next;
+    }
+    throw runtime_error("Admin not found in list");
+}
+
+Admin& AdminStore::search_username_password(string username, string password)
+{
+    if (admin_head == nullptr)
+    {
+        throw runtime_error("Admin list empty , cannot search empty list");
+    }
+
+    Anode* current = admin_head;
+    while (current != nullptr)
+    {
+        if (current->A.getUsername() == username && current->A.getPassword() == password)
+        {
+            return current->A;
+        }
+        current = current->next;
+    }
+    throw runtime_error("Admin not found in list");
+}
+
+bool AdminStore::search_username(string username)
+{
+    if (admin_head == nullptr)
+    {
+        return false;
+    }
+
+    Anode* current = admin_head;
+    while (current != nullptr)
+    {
+        if (current->A.getUsername() == username)
+        {
+            return true;
+        }
+        current = current->next;
+    }
+    return false;
+}
+
+void AdminStore::deleteAdmin(string id)
+{
+    if (admin_head == nullptr)
+    {
+        throw runtime_error("Cannot delete from empty list");
+    }
+
+    if (admin_head->A.getId() == id)
+    {
+        Anode* temp = admin_head;
+        admin_head = admin_head->next;
+        delete temp;
+        return;
+    }
+
+    Anode* current = admin_head;
+    while (current->next != nullptr)
+    {
+        if (current->next->A.getId() == id)
+        {
+            Anode* temp = current->next;
+            current->next = current->next->next;
             delete temp;
             return;
         }
-
-        Anode* current = admin_head;
-        while (current->next != nullptr)
-        {
-            if (current->next->A.getId() == id)
-            {
-                Anode* temp = current->next;
-                current->next = current->next->next;
-                delete temp;
-                return;
-            }
-            current = current->next;
-        }
-
-        throw runtime_error("Admin not found, could not be deleted");
+        current = current->next;
     }
 
-    void display()
-    {
-        if (admin_head == nullptr)
-        {
-            throw runtime_error("Empty list; could not display");
-        }
+    throw runtime_error("Admin not found, could not be deleted");
+}
 
-        Anode* current = admin_head;
-        while (current != nullptr)
-        {
-            cout << current->A.getId() << "|" << current->A.getUsername() << "|" << current->A.getPassword() << "\n";
-            current = current->next;
-        }
-    }
-};
-
-class AccountStore
+string AdminStore::generateId()
 {
-private:
-    CustomerStore C;
-    AdminStore A;
+    int maxId = -1;
 
-public:
-    CustomerStore* getCustomerStore()
+    Anode* current = admin_head;
+    while (current != nullptr)
     {
-        return &C;
+        string idStr = current->A.getId();
+        if (idStr.size() > 1)
+        {
+            idStr.erase(0, 1);
+            try
+            {
+                int idNum = stoi(idStr);
+                if (idNum > maxId)
+                {
+                    maxId = idNum;
+                }
+            }
+            catch (const exception&)
+            {
+            }
+        }
+        current = current->next;
     }
-    AdminStore* getAdminStore()
+
+    int nextNum = maxId + 1;
+    return "A00" + to_string(nextNum);
+}
+
+void AdminStore::display()
+{
+    if (admin_head == nullptr)
     {
-        return &A;
+        throw runtime_error("Empty list; could not display");
     }
-    void loadCustomers();
-    void loadAdmins();
-    void saveCustomers();
-    void saveAdmins();
-};
+
+    Anode* current = admin_head;
+    while (current != nullptr)
+    {
+        cout << current->A.getId() << "|" << current->A.getUsername() << "|" << current->A.getPassword() << "\n";
+        current = current->next;
+    }
+}
+
 void AccountStore::saveCustomers()
 {
     ofstream CustomerOut("data/customers.txt");
@@ -310,12 +337,12 @@ void AccountStore::saveCustomers()
             CustomerOut << current->C.getId() << "|";
             CustomerOut << current->C.getName() << "|";
             CustomerOut << current->C.getUsername() << "|";
-            CustomerOut << current->C.getPassword() <<"|"<< endl;
+            CustomerOut << current->C.getPassword() << "|" << endl;
             current = current->next;
         }
     }
-
 }
+
 void AccountStore::saveAdmins()
 {
     ofstream AdminOut("data/admins.txt");
@@ -331,18 +358,21 @@ void AccountStore::saveAdmins()
         {
             AdminOut << current->A.getId() << "|";
             AdminOut << current->A.getUsername() << "|";
-            AdminOut << current->A.getPassword() <<"|"<< endl;
+            AdminOut << current->A.getPassword() << "|" << endl;
             current = current->next;
         }
     }
-
 }
+
 void AccountStore::loadCustomers()
 {
     ifstream CustomerIn("data/customers.txt");
-    if (!CustomerIn.is_open()) {
+    if (!CustomerIn.is_open())
+    {
         throw runtime_error("Failed to open file.");
     }
+    string dummy;
+    getline(CustomerIn, dummy);
 
     string field;
     while (getline(CustomerIn, field, '|'))
@@ -401,13 +431,16 @@ void AccountStore::loadCustomers()
 
     CustomerIn.close();
 }
+
 void AccountStore::loadAdmins()
 {
     ifstream AdminIn("data/admins.txt");
-    if (!AdminIn.is_open()) {
+    if (!AdminIn.is_open())
+    {
         throw runtime_error("Failed to open file.");
     }
-
+    string dummy;
+    getline(AdminIn, dummy);
     string field;
     while (getline(AdminIn, field, '|'))
     {
@@ -425,9 +458,9 @@ void AccountStore::loadAdmins()
             continue;
         }
 
-        string id=" ";
-        string username=" ";
-        string password=" ";
+        string id = "";
+        string username = "";
+        string password = "";
 
         for (int i = 0; i < 3; i++)
         {
@@ -462,20 +495,71 @@ void AccountStore::loadAdmins()
     AdminIn.close();
 }
 
-int main()
+void AccountStore::registerCustomer(string name, string username, string password)
 {
-    Customer C1 = Customer("Ali", "aliali", "hi123");
-    Customer C2 = Customer("mohaned", "kkk", "hi444");
-    Admin A1 = Admin("Admin1", "password");
-    AccountStore AS = AccountStore();
-    CustomerStore* testC = AS.getCustomerStore();
-    AdminStore* testA = AS.getAdminStore();
-    testC->insert(C1);
-    testC->insert(C2);
-    testA->insert(A1);
-    AS.saveCustomers();
-    AS.saveAdmins();
+    if (C.search_username(username) == true)
+    {
+        throw runtime_error("username already taken");
+    }
+    if (password.length() < 8)
+    {
+        throw runtime_error("password length must be at least 8 characters");
+    }
+    string id = C.generateId();
+    Customer customer(id, name, username, password);
+    C.insert(customer);
+}
 
+void AccountStore::registerAdmin(string username, string password)
+{
+    if (A.search_username(username) == true)
+    {
+        throw runtime_error("username already taken");
+    }
+    if (password.length() < 8)
+    {
+        throw runtime_error("password length must be at least 8 characters");
+    }
+    string id = A.generateId();
+    Admin admin(id, username, password);
+    A.insert(admin);
+}
 
-    return 0;
+Session AccountStore::signInCustomer(string username, string password)
+{
+    try
+    {
+        Customer customer = C.search_username_password(username, password);
+        Session S = Session(customer.getId(), CUSTOMER);
+        return S;
+    }
+    catch (const runtime_error& e)
+    {
+        throw runtime_error("invalid credentials, try again ");
+    }
+}
+
+Session AccountStore::signInAdmin(string username, string password)
+{
+    try
+    {
+        Admin admin = A.search_username_password(username, password);
+        Session S = Session(admin.getId(), ADMIN);
+        return S;
+    }
+    catch (const runtime_error& e)
+    {
+        throw runtime_error("invalid credentials, try again ");
+    }
+}
+
+void AccountStore::logout(Session& session)
+{
+    session.clearAccountId();
+    session.clearRole();
+}
+
+Customer& AccountStore::findCustomer(string id)
+{
+    return C.search(id);
 }

@@ -7,6 +7,15 @@
 
 using namespace std;
 
+
+template <typename F>
+void expectThrow(F action) {
+    try { action(); }
+    catch (const exception&) { return; }   // it threw: good
+    assert(false);                         // it didn't: fail
+}
+
+
 int main() {
 
     // =====================================
@@ -51,14 +60,13 @@ int main() {
     // TEST 3: ID validation
     // =====================================
 
-    assert(!chair.setId(""));
-    assert(!chair.setId("P"));
-    assert(!chair.setId("C0800"));
-    assert(!chair.setId("P08AB"));
+    expectThrow([&] { chair.setId(""); });
+    expectThrow([&] { chair.setId("P"); });
+    expectThrow([&] { chair.setId("C0800"); });
+    expectThrow([&] { chair.setId("P08AB"); });
     assert(chair.getId() == "P0800");
 
-    assert(chair.setId("P0805"));
-
+    chair.setId("P0805");
     cout << "[PASS] ID validation\n";
 
 
@@ -66,13 +74,13 @@ int main() {
     // TEST 4: Name validation
     // =====================================
 
-    assert(!chair.setName(""));
-    assert(!chair.setName("Office|Chair"));
-    assert(!chair.setName("Chair\n"));
-    assert(!chair.setName("Chair\r"));
+    expectThrow([&] { chair.setName(""); });
+    expectThrow([&] { chair.setName("Office|Chair"); });
+    expectThrow([&] { chair.setName("Chair\n"); });
+    expectThrow([&] { chair.setName("Chair\r"); });
     assert(chair.getName() == "Chair");
 
-    assert(chair.setName("Office Chair"));
+    chair.setName("Office Chair");
 
     cout << "[PASS] Name validation\n";
 
@@ -81,17 +89,17 @@ int main() {
     // TEST 5: Price validation
     // =====================================
 
-    assert(!chair.setPrice(-100));
-    assert(!chair.setPrice(
-        numeric_limits<double>::infinity()));
+    expectThrow([&] { chair.setPrice(-100); });
+    expectThrow([&] { chair.setPrice(
+        numeric_limits<double>::infinity()); });
 
-    assert(!chair.setPrice(
-        numeric_limits<double>::quiet_NaN()));
+    expectThrow([&] { chair.setPrice(
+        numeric_limits<double>::quiet_NaN()); });
 
     assert(chair.getPrice() == 150);
 
-    assert(chair.setPrice(0));
-    assert(chair.setPrice(200.50));
+    chair.setPrice(0);
+    chair.setPrice(200.50);
 
     cout << "[PASS] Price validation\n";
 
@@ -100,11 +108,11 @@ int main() {
     // TEST 6: Stock validation
     // =====================================
 
-    assert(!chair.setStock(-5));
+    expectThrow([&] { chair.setStock(-5); });
     assert(chair.getStock() == 12);
 
-    assert(chair.setStock(0));
-    assert(chair.setStock(15));
+    chair.setStock(0);
+    chair.setStock(15);
 
     cout << "[PASS] Stock validation\n";
 
@@ -113,17 +121,17 @@ int main() {
     // TEST 7: Dimension validation
     // =====================================
 
-    assert(!chair.setLengthCm(0));
-    assert(!chair.setWidthCm(0));
-    assert(!chair.setHeightCm(0));
+    expectThrow([&] { chair.setLengthCm(0); });
+    expectThrow([&] { chair.setWidthCm(0); });
+    expectThrow([&] { chair.setHeightCm(0); });
 
-    assert(!chair.setLengthCm(-5));
-    assert(!chair.setWidthCm(-5));
-    assert(!chair.setHeightCm(-5));
+    expectThrow([&] { chair.setLengthCm(-5); });
+    expectThrow([&] { chair.setWidthCm(-5); });
+    expectThrow([&] { chair.setHeightCm(-5); });
 
-    assert(chair.setLengthCm(70));
-    assert(chair.setWidthCm(65));
-    assert(chair.setHeightCm(100));
+    chair.setLengthCm(70);
+    chair.setWidthCm(65);
+    chair.setHeightCm(100);
 
     cout << "[PASS] Dimension validation\n";
 
@@ -177,9 +185,9 @@ int main() {
 
     string id1, id2, id3;
 
-    assert(inventory.addProduct(p1, id1));
-    assert(inventory.addProduct(p2, id2));
-    assert(inventory.addProduct(p3, id3));
+    inventory.addProduct(p1, id1);
+    inventory.addProduct(p2, id2);
+    inventory.addProduct(p3, id3);
 
     cout << "[PASS] Adding products\n";
 
@@ -188,9 +196,9 @@ int main() {
     // TEST 11: Unique automatic IDs
     // =====================================
 
-    assert(id1 == "P0800");
-    assert(id2 == "P0801");
-    assert(id3 == "P0802");
+    assert(id1 == "P0801");
+    assert(id2 == "P0802");
+    assert(id3 == "P0803");
 
     assert(id1 != id2);
     assert(id1 != id3);
@@ -209,7 +217,7 @@ int main() {
 
     string invalidId;
 
-    assert(!inventory.addProduct(invalid, invalidId));
+    expectThrow([&] { inventory.addProduct(invalid, invalidId); });
 
     cout << "[PASS] Invalid product rejection\n";
 
@@ -237,7 +245,7 @@ int main() {
     Product updated("", "Gaming Chair", 250, 20,
         70, 65, 100, true);
 
-    assert(inventory.editProduct(id1, updated));
+    inventory.editProduct(id1, updated);
 
     Product* found = inventory.findProduct(id1);
 
@@ -249,8 +257,8 @@ int main() {
     assert(found->getHeightCm() == 100);
     assert(found->getId() == id1);
 
-    assert(!inventory.editProduct(id1, invalid));
-    assert(!inventory.editProduct("P9999", updated));
+    expectThrow([&] { inventory.editProduct(id1, invalid); });
+    expectThrow([&] { inventory.editProduct("P9999", updated); });
 
     assert(found->getPrice() == 250);
 
@@ -261,16 +269,16 @@ int main() {
     // TEST 15: Purchases and returns
     // =====================================
 
-    assert(inventory.adjustStock(id1, -3));
+    inventory.adjustStock(id1, -3);
     assert(found->getStock() == 17);
 
-    assert(inventory.adjustStock(id1, 2));
+    inventory.adjustStock(id1, 2);
     assert(found->getStock() == 19);
 
-    assert(!inventory.adjustStock(id1, -100));
+    expectThrow([&] { inventory.adjustStock(id1, -100); });
     assert(found->getStock() == 19);
 
-    assert(!inventory.adjustStock("P9999", 5));
+    expectThrow([&] { inventory.adjustStock("P9999", 5); });
 
     cout << "[PASS] Stock adjustments\n";
 
@@ -279,7 +287,7 @@ int main() {
     // TEST 16: Integer overflow
     // =====================================
 
-    assert(!inventory.adjustStock(id1, INT_MAX));
+    expectThrow([&] { inventory.adjustStock(id1, INT_MAX); });
     assert(found->getStock() == 19);
 
     cout << "[PASS] Overflow prevention\n";
@@ -289,16 +297,16 @@ int main() {
     // TEST 17: Deleting (retiring) products
     // =====================================
 
-    assert(inventory.deleteProduct(id3));
+    inventory.deleteProduct(id3);
 
     Product* retired = inventory.findProduct(id3);
 
     assert(retired != nullptr);
     assert(!retired->getActive());
 
-    assert(!inventory.deleteProduct(id3));
-    assert(!inventory.deleteProduct("P9999"));
-    assert(!inventory.editProduct(id3, updated));
+    expectThrow([&] { inventory.deleteProduct(id3); });
+    expectThrow([&] { inventory.deleteProduct("P9999"); });
+    expectThrow([&] { inventory.editProduct(id3, updated); });
 
     cout << "[PASS] Product retirement\n";
 
@@ -307,7 +315,7 @@ int main() {
     // TEST 18: Returning retired products
     // =====================================
 
-    assert(inventory.adjustStock(id3, 2));
+    inventory.adjustStock(id3, 2);
     assert(retired->getStock() == 7);
     assert(!retired->getActive());
 
@@ -326,9 +334,9 @@ int main() {
     Product desk(id1, "Desk", 200, 2,
         100, 60, 80, true);
 
-    assert(inventory.addProduct(desk, id4));
+    inventory.addProduct(desk, id4);
 
-    assert(id4 == "P0803");
+    assert(id4 == "P0804");
     assert(id4 != id1);
     assert(id4 != id2);
     assert(id4 != id3);
@@ -407,7 +415,7 @@ int main() {
         ProductList temporary;
         string tempId;
 
-        assert(temporary.addProduct(p1, tempId));
+        temporary.addProduct(p1, tempId);
 
     } // Destructor executes here
 

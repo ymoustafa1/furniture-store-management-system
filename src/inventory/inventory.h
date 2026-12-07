@@ -5,6 +5,9 @@
 #include <cmath>
 #include <climits>
 #include <functional>
+#include <stdexcept> 
+#include <fstream>
+#include <sstream>
 using namespace std;
 
 class Product {
@@ -45,13 +48,13 @@ public:
 
 
 	// Setters
-	bool setStock(int stock);
-	bool setId(const string& Id);
-	bool setName(const string& Name);
-	bool setPrice(double Price);
-	bool setLengthCm(int Length);
-	bool setWidthCm(int Width);
-	bool setHeightCm(int Height);
+	void setStock(int stock);
+	void setId(const string& Id);
+	void setName(const string& Name);
+	void setPrice(double Price);
+	void setLengthCm(int Length);
+	void setWidthCm(int Width);
+	void setHeightCm(int Height);
 	void setActive(bool Active);
 
 
@@ -78,15 +81,15 @@ private:
 public:
 	ProductList();
 
-	bool addProduct(const Product& draft, string& newId);
+	void addProduct(const Product& draft, string& newId);
 
 	Product* findProduct(const string& Id);
 
-	bool editProduct(const string& Id, const Product& draft);
+	void editProduct(const string& Id, const Product& draft);
 
-	bool deleteProduct(const string& Id);
+	void deleteProduct(const string& Id);
 
-	bool adjustStock(const string& Id, int delta);
+	void adjustStock(const string& Id, int delta);
 
 	void displayProducts(bool inStockOnly) const;
 
@@ -98,6 +101,9 @@ public:
 	ProductList(const ProductList&) = delete;
 	ProductList& operator=(const ProductList&) = delete;
 
+	void saveProducts() const;
+
+	void loadProducts();
 
 };
 

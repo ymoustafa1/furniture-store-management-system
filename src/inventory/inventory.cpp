@@ -3,7 +3,8 @@
 #include <cctype>
 #include <cmath>
 #include <climits>
-
+#include <fstream>
+#include <sstream>
 using namespace std;
 
 
@@ -98,61 +99,58 @@ bool Product::getActive() const {
 
 
 //Product - Setters
-bool Product::setStock(int stock) {
-	if (stock < 0)
-		return false;
-
+void Product::setStock(int stock) {
+	if (stock < 0) {
+		throw invalid_argument("Invalid stock value");
+	}
 	this->stock = stock;
-	return true;
 }
 
-bool Product::setId(const string& Id) {
+void Product::setId(const string& Id) {
 	if (!isValidId(Id)) {
-		return false;
+		throw invalid_argument("Invalid product ID");
 	}
 
 	this->id = Id;
-	return true;
 }
 
-bool Product::setName(const string& Name) {
-	if (!isValidName(Name))
-		return false;
-
-	this->name = Name;
-	return true;
+void Product::setName(const string& Name) {
+	if (!isValidName(Name)) {
+		throw invalid_argument("Invalid product name");
+	}
+this->name = Name;	
 }
 
-bool Product::setPrice(double Price) {
+
+
+void Product::setPrice(double Price) {
 	if (Price < 0 || !isfinite(Price)) {
-		return false;
+		throw invalid_argument("Invalid product price");
 	}
 	this->price = Price;
-	return true;
 }
 
-bool Product::setLengthCm(int Length) {
+
+void Product::setLengthCm(int Length) {
 	if (Length <= 0) {
-		return false;
+		throw invalid_argument("Invalid product length");
 	}
 	this->lengthCm = Length;
-	return true;
 }
 
-bool Product::setWidthCm(int Width) {
+
+void Product::setWidthCm(int Width) {
 	if (Width <= 0) {
-		return false;
+		throw invalid_argument("Invalid product width");
 	}
 	this->widthCm = Width;
-	return true;
 }
 
-bool Product::setHeightCm(int Height) {
+void Product::setHeightCm(int Height) {
 	if (Height <= 0) {
-		return false;
+		throw invalid_argument("Invalid product height");
 	}
 	this->heightCm = Height;
-	return true;
 }
 
 void Product::setActive(bool Active) {
@@ -215,22 +213,25 @@ string ProductList::generateId() {
 // ProductList - Constructor
 ProductList::ProductList() {
 	head = nullptr;
-	counter = 800;
+	counter = 801;
 }
 
 
 //ProductList - addProduct
-bool ProductList::addProduct(const Product& draft, string& newId) {
+void ProductList::addProduct(const Product& draft, string& newId) {
 
-	if (!draft.isValid() || counter == INT_MAX) {
-		return false;
+	if (!draft.isValid() ){
+		throw invalid_argument("Invalid product data");
+	}
+
+	if (counter == INT_MAX) {
+		throw invalid_argument("Cannot add more products");
 	}
 
 	Product temp = draft;
 	string Id = generateId();
 
-	if (!temp.setId(Id))
-		return false;
+	temp.setId(Id);
 
 	temp.setActive(true);
 
@@ -240,33 +241,33 @@ bool ProductList::addProduct(const Product& draft, string& newId) {
 	head = newNode;
 
 	newId = Id;
-	return true;
+	saveProducts();
 }
 
 
 //ProductList - delete product
-bool ProductList::deleteProduct(const string& Id) {
+void ProductList::deleteProduct(const string& Id) {
 	Product* current = findProduct(Id);
 	if (current == nullptr || !current->getActive()) {
-		return false;
+		throw invalid_argument("Product not found or inactive");
 	}
 	current->setActive(false);
-	return true;
+	saveProducts();
 }
 
 
 //ProductList - adjust stock
-bool ProductList::adjustStock(const string& Id, int delta) {
+void ProductList::adjustStock(const string& Id, int delta) {
 	Product* current = findProduct(Id);
 	if (current == nullptr) {
-		return false;
+		throw invalid_argument("Product not found");
 	}
 	long long oldStock = current->getStock();
 	long long newStock = oldStock + delta;
 	if (newStock < 0 || newStock > INT_MAX)
-		return false;
+		throw invalid_argument("Invalid stock level");
 
-	return current->setStock(newStock);
+	current->setStock(static_cast<int>(newStock));
 }
 
 //ProductList - find a product
@@ -283,15 +284,15 @@ Product* ProductList::findProduct(const string& Id) {
 
 
 //ProductList - edit product
-bool ProductList::editProduct(const string& Id, const Product& draft) {
+void ProductList::editProduct(const string& Id, const Product& draft) {
 
 	Product* current = findProduct(Id);
 
 	if (current == nullptr || !current->getActive())
-		return false;
+		throw invalid_argument("Product not found or inactive");
 
 	if (!draft.isValid())
-		return false;
+		throw invalid_argument("Invalid product data");
 
 	current->setName(draft.getName());
 	current->setPrice(draft.getPrice());
@@ -300,7 +301,7 @@ bool ProductList::editProduct(const string& Id, const Product& draft) {
 	current->setWidthCm(draft.getWidthCm());
 	current->setStock(draft.getStock());
 
-	return true;
+	saveProducts();	
 }
 
 
@@ -346,5 +347,88 @@ ProductList::~ProductList() {
 		temp = head;
 		head = head->Next;
 		delete temp;
+	}
+}
+
+
+//ProductList - save products to file
+void ProductList::saveProducts() const {
+ofstream out("data/products.txt");
+if (!out.is_open()) {
+	throw runtime_error("Failed to open products.txt for writing");
+}
+ProductNode* current = head;
+while (current != nullptr) {
+	out << current->data.getId() << "|"
+		<< current->data.getName() << "|"
+		<< llround(current->data.getPrice()) << "|"
+		<< current->data.getStock() << "|"
+		<< current->data.getLengthCm() << "|"
+		<< current->data.getWidthCm() << "|"
+		<< current->data.getHeightCm() << "|"
+		<< current->data.getActive() << endl;
+		current = current->Next;
+}
+out.close();
+if (!out) {
+	throw runtime_error("Failed to write to products.txt");
+}
+} 
+
+
+void ProductList::loadProducts() {
+	ifstream in("data/products.txt");
+	if (!in.is_open()) {
+		throw runtime_error("Failed to open products.txt for reading");
+	}
+
+	string line;
+	while (getline(in, line)) {
+		if (!line.empty() && line.back() == '\r')
+   						 line.pop_back();
+		istringstream iss(line);
+		string id, name, priceStr, stockStr, lengthStr, widthStr, heightStr, activeStr;
+
+		if (!getline(iss, id, '|') ||
+			!getline(iss, name, '|') ||
+			!getline(iss, priceStr, '|') ||
+			!getline(iss, stockStr, '|') ||
+			!getline(iss, lengthStr, '|') ||
+			!getline(iss, widthStr, '|') ||
+			!getline(iss, heightStr, '|') ||
+			!getline(iss, activeStr)) {
+			throw runtime_error("Malformed line in products.txt: " + line);
+		}
+
+		double price = stod(priceStr);
+		int stock = stoi(stockStr);
+		int length = stoi(lengthStr);
+		int width = stoi(widthStr);
+		int height = stoi(heightStr);
+		bool active = (activeStr == "1");
+
+		Product product(id, name, price, stock, length, width, height, active);
+		if (!product.isValid()) {
+			throw runtime_error("Invalid product data in products.txt: " + line);
+		}
+		ProductNode* newNode = new ProductNode(product);
+			if(head == nullptr ){
+				head = newNode;
+			}else{ ProductNode* last = head;
+				while(last->Next != nullptr){
+					last = last->Next;
+				}
+				last->Next = newNode;
+			}
+			
+			int number = stoi(id.substr(1));
+			if (number >= counter) {
+				counter = number + 1;
+			}
+		}
+
+	in.close();
+	if (!in.eof()) {
+		throw runtime_error("Failed to read products.txt");
 	}
 }

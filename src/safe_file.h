@@ -4,6 +4,8 @@
 #include <fstream>
 #include <stdexcept>
 #include <string>
+#include <system_error>
+#include <filesystem>
 
 class SafeFile {
     std::string target;
@@ -25,7 +27,9 @@ public:
         stream.close();
         if (!stream)
             throw std::runtime_error("Could not write " + target);
-        if (std::rename(temporary.c_str(), target.c_str()) != 0)
+        std::error_code ec;
+        std::filesystem::rename(temporary, target, ec);
+        if (ec)
             throw std::runtime_error("Could not replace " + target);
     }
 };

@@ -147,6 +147,8 @@ void customerMenu(const Session& session, ProductList& inventory,
                 case 2:
                 {
                     string productId = readLine("Product ID: ");
+                    for (char& ch : productId)
+                        ch = static_cast<char>(toupper(static_cast<unsigned char>(ch)));
                     int quantity = readInt("Quantity: ");
                     string newOrderId;
                     orders.buyProduct(session, productId, quantity, inventory, newOrderId);
@@ -156,6 +158,8 @@ void customerMenu(const Session& session, ProductList& inventory,
                 case 3:
                 {
                     string orderId = readLine("Order ID: ");
+                    for (char& ch : orderId)
+                        ch = static_cast<char>(toupper(static_cast<unsigned char>(ch)));
                     int quantity = readInt("Quantity to return: ");
                     returns.returnProduct(session, orderId, quantity, inventory, orders);
                     cout << "Return successful";
@@ -168,6 +172,8 @@ void customerMenu(const Session& session, ProductList& inventory,
                 case 5:
                 {
                     string orderId = readLine("Order ID: ");
+                    for (char& ch : orderId)
+                        ch = static_cast<char>(toupper(static_cast<unsigned char>(ch)));
                     reports.displayDeliveryStatus(session, orderId, orders);
                 }
                     break;

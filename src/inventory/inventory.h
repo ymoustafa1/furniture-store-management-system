@@ -10,6 +10,8 @@
 #include <sstream>
 using namespace std;
 
+class OrderList;
+
 class Product {
 
 
@@ -21,7 +23,6 @@ private:
 	int lengthCm;
 	int widthCm;
 	int heightCm;
-	bool active;
 
 
 	bool isValidName(const string& Name) const;
@@ -34,7 +35,7 @@ public:
 
 	Product(const string& id, const string& name,  //constructor 
 		double Price, int stock, int lengthCm,
-		int widthCm, int heightCm, bool active);
+		int widthCm, int heightCm);
 
 	// Getters
 	const string& getId() const;
@@ -44,7 +45,6 @@ public:
 	int getLengthCm() const;
 	int getWidthCm() const;
 	int getHeightCm() const;
-	bool getActive() const;
 
 
 	// Setters
@@ -55,7 +55,6 @@ public:
 	void setLengthCm(int Length);
 	void setWidthCm(int Width);
 	void setHeightCm(int Height);
-	void setActive(bool Active);
 
 
 	bool isValid() const;
@@ -86,7 +85,7 @@ public:
 
 	void editProduct(const string& Id, const Product& draft);
 
-	void deleteProduct(const string& Id);
+	void deleteProduct(const string& Id, const OrderList& orders);
 
 	void adjustStock(const string& Id, int delta);
 

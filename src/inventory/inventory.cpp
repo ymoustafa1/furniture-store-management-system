@@ -1,4 +1,7 @@
 #include "inventory.h"
+#include "../purchases/orders.h"
+#include "../safe_file.h"
+#include <iomanip>
 #include <iostream>
 #include <cctype>
 #include <cmath>
@@ -48,11 +51,10 @@ Product::Product() {
 	lengthCm = 0;
 	widthCm = 0;
 	heightCm = 0;
-	active = true;
 }
 
 //constructor
-Product::Product(const string& id, const string& name, double Price, int stock, int lengthCm, int widthCm, int heightCm, bool active) {
+Product::Product(const string& id, const string& name, double Price, int stock, int lengthCm, int widthCm, int heightCm) {
 	this->id = id;
 	this->name = name;
 	this->price = Price;
@@ -60,7 +62,6 @@ Product::Product(const string& id, const string& name, double Price, int stock, 
 	this->lengthCm = lengthCm;
 	this->widthCm = widthCm;
 	this->heightCm = heightCm;
-	this->active = active;
 }
 
 
@@ -91,10 +92,6 @@ int Product::getWidthCm() const {
 
 int Product::getHeightCm() const {
 	return heightCm;
-}
-
-bool Product::getActive() const {
-	return active;
 }
 
 
@@ -153,10 +150,6 @@ void Product::setHeightCm(int Height) {
 	this->heightCm = Height;
 }
 
-void Product::setActive(bool Active) {
-	this->active = Active;
-}
-
 
 
 //Product validation and display
@@ -183,7 +176,9 @@ bool Product::isValid() const {
 void Product::display() const {
 	cout << "ID: " << id << endl;
 	cout << "Name: " << name << endl;
-	cout << "Price: " << price << endl;
+    ostringstream formattedPrice;
+    formattedPrice << fixed << setprecision(2) << price / 100.0;
+    cout << "Price: " << formattedPrice.str() << " EGP" << endl;
 	cout << "Stock: " << stock << endl;
 	cout << "Length: " << lengthCm << " cm" << endl;
 	cout << "Width: " << widthCm << " cm" << endl;
@@ -212,10 +207,20 @@ string ProductList::generateId()
 
 		string id = "P" + number;
 
-		if (findProduct(id) == nullptr)
-		{
-			return id;
-		}
+        bool usedInOrder = false;
+        ifstream ordersFile("data/orders.txt");
+        string orderLine;
+        while (getline(ordersFile, orderLine)) {
+            istringstream row(orderLine);
+            string orderId, customerId, productId;
+            if (getline(row, orderId, '|') && getline(row, customerId, '|') &&
+                getline(row, productId, '|') && productId == id) {
+                usedInOrder = true;
+                break;
+            }
+        }
+        if (findProduct(id) == nullptr && !usedInOrder)
+            return id;
 
 		counter++;
 	}
@@ -241,28 +246,49 @@ void ProductList::addProduct(const Product& draft, string& newId) {
 
 	temp.setId(Id);
 
-	temp.setActive(true);
 
 	ProductNode* newNode = new ProductNode(temp);
 
 	newNode->Next = head;
 	head = newNode;
 
-	newId = Id;
-	saveProducts();
+    try {
+        saveProducts();
+    } catch (...) {
+        head = newNode->Next;
+        delete newNode;
+        throw;
+    }
+    newId = Id;
 }
 
 
 //ProductList - delete product
-void ProductList::deleteProduct(const string& Id) {
-	Product* current = findProduct(Id);
-	if (current == nullptr || !current->getActive()) {
-		throw invalid_argument("Product not found or inactive");
-	}
-	current->setActive(false);
-	saveProducts();
-}
+void ProductList::deleteProduct(const string& Id, const OrderList& orders) {
+    bool ordered = false;
+    orders.visitOrders([&](const Order& order) {
+        if (order.getProductId() == Id)
+            ordered = true;
+    });
+    if (ordered)
+        throw invalid_argument("Cannot delete a product that has been ordered");
+    ProductNode** link = &head;
+    while (*link != nullptr && (*link)->data.getId() != Id)
+        link = &(*link)->Next;
+    if (*link == nullptr)
+        throw invalid_argument("Product not found");
 
+    ProductNode* removed = *link;
+    *link = removed->Next;
+    try {
+        saveProducts();
+    } catch (...) {
+        removed->Next = *link;
+        *link = removed;
+        throw;
+    }
+    delete removed;
+}
 
 //ProductList - adjust stock
 void ProductList::adjustStock(const string& Id, int delta) {
@@ -296,12 +322,13 @@ void ProductList::editProduct(const string& Id, const Product& draft) {
 
 	Product* current = findProduct(Id);
 
-	if (current == nullptr || !current->getActive())
-		throw invalid_argument("Product not found or inactive");
+	if (current == nullptr)
+		throw invalid_argument("Product not found");
 
 	if (!draft.isValid())
 		throw invalid_argument("Invalid product data");
 
+    Product previous = *current;
 	current->setName(draft.getName());
 	current->setPrice(draft.getPrice());
 	current->setLengthCm(draft.getLengthCm());
@@ -309,44 +336,34 @@ void ProductList::editProduct(const string& Id, const Product& draft) {
 	current->setWidthCm(draft.getWidthCm());
 	current->setStock(draft.getStock());
 
-	saveProducts();	
+    try {
+        saveProducts();
+    } catch (...) {
+        *current = previous;
+        throw;
+    }
 }
 
 
 //ProductList - display products
 void ProductList::displayProducts(bool inStockOnly) const {
-	ProductNode* current = head;
-	while (current != nullptr) {
-		if (current->data.getActive()) {
-			//ad,in
-			if (inStockOnly == false) { 
-				current->data.display();
-			}
-			else {
-				//customer
-				if (current->data.getStock() > 0) {
-					current->data.display();
-				}
-			}
-		}
-		current = current->Next;
-	}
+    ProductNode* current = head;
+    while (current != nullptr) {
+        if (!inStockOnly || current->data.getStock() > 0) {
+            cout << "\n";
+            current->data.display();
+        }
+        current = current->Next;
+    }
 }
 
-
-//ProductList - visit prod - executes the provided callback on every active product
-void ProductList::visitProducts(
-	const function<void(const Product&)>& visitor) const {
-	ProductNode* current = head;
-	while(current != nullptr){
-		if (current->data.getActive()) {
-			visitor(current->data);
-		}
-		current = current->Next;
-	}
-
+void ProductList::visitProducts(const function<void(const Product&)>& visitor) const {
+    ProductNode* current = head;
+    while (current != nullptr) {
+        visitor(current->data);
+        current = current->Next;
+    }
 }
-
 
 //Destructor
 ProductList::~ProductList() {
@@ -361,10 +378,8 @@ ProductList::~ProductList() {
 
 //ProductList - save products to file
 void ProductList::saveProducts() const {
-ofstream out("data/products.txt");
-if (!out.is_open()) {
-	throw runtime_error("Failed to open products.txt for writing");
-}
+SafeFile file("data/products.txt");
+ofstream& out = file.output();
 ProductNode* current = head;
 while (current != nullptr) {
 	out << current->data.getId() << "|"
@@ -373,14 +388,10 @@ while (current != nullptr) {
 		<< current->data.getStock() << "|"
 		<< current->data.getLengthCm() << "|"
 		<< current->data.getWidthCm() << "|"
-		<< current->data.getHeightCm() << "|"
-		<< current->data.getActive() << endl;
+		<< current->data.getHeightCm() << endl;
 		current = current->Next;
 }
-out.close();
-if (!out) {
-	throw runtime_error("Failed to write to products.txt");
-}
+file.commit();
 } 
 
 
@@ -395,7 +406,7 @@ void ProductList::loadProducts() {
 		if (!line.empty() && line.back() == '\r')
    						 line.pop_back();
 		istringstream iss(line);
-		string id, name, priceStr, stockStr, lengthStr, widthStr, heightStr, activeStr;
+		string id, name, priceStr, stockStr, lengthStr, widthStr, heightStr;
 
 		if (!getline(iss, id, '|') ||
 			!getline(iss, name, '|') ||
@@ -403,8 +414,7 @@ void ProductList::loadProducts() {
 			!getline(iss, stockStr, '|') ||
 			!getline(iss, lengthStr, '|') ||
 			!getline(iss, widthStr, '|') ||
-			!getline(iss, heightStr, '|') ||
-			!getline(iss, activeStr)) {
+			!getline(iss, heightStr) || heightStr.find('|') != string::npos) {
 			throw runtime_error("Malformed line in products.txt: " + line);
 		}
 
@@ -413,9 +423,8 @@ void ProductList::loadProducts() {
 		int length = stoi(lengthStr);
 		int width = stoi(widthStr);
 		int height = stoi(heightStr);
-		bool active = (activeStr == "1");
 
-		Product product(id, name, price, stock, length, width, height, active);
+		Product product(id, name, price, stock, length, width, height);
 		if (!product.isValid()) {
 			throw runtime_error("Invalid product data in products.txt: " + line);
 		}

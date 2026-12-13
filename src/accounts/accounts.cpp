@@ -1,4 +1,7 @@
 #include "accounts.h"
+#include "../safe_file.h"
+#include <cctype>
+#include <sstream>
 
 Customer::Customer(string id, string name, string username, string password)
 {
@@ -37,6 +40,8 @@ void CustomerStore::insert(Customer C)
 
 Customer& CustomerStore::search(string id)
 {
+    if (!id.empty())
+        id[0] = static_cast<char>(toupper(static_cast<unsigned char>(id[0])));
     if (customer_head == nullptr)
     {
         throw runtime_error("Customer list empty , cannot search empty list");
@@ -94,6 +99,8 @@ bool CustomerStore::search_username(string username)
 
 void CustomerStore::deleteCustomer(string id)
 {
+    if (!id.empty())
+        id[0] = static_cast<char>(toupper(static_cast<unsigned char>(id[0])));
     if (customer_head == nullptr)
     {
         throw runtime_error("Cannot delete from empty list");
@@ -153,6 +160,21 @@ string CustomerStore::generateId()
         }
 
         if (!exists)
+        {
+            ifstream ordersFile("data/orders.txt");
+            string line;
+            while (getline(ordersFile, line))
+            {
+                istringstream row(line);
+                string orderId, customerId;
+                if (getline(row, orderId, '|') && getline(row, customerId, '|') && customerId == id)
+                {
+                    exists = true;
+                    break;
+                }
+            }
+        }
+        if (!exists)
             return id;
 
         counter++;
@@ -196,6 +218,8 @@ void AdminStore::insert(Admin A)
 
 Admin& AdminStore::search(string id)
 {
+    if (!id.empty())
+        id[0] = static_cast<char>(toupper(static_cast<unsigned char>(id[0])));
     if (admin_head == nullptr)
     {
         throw runtime_error("Admin list empty , cannot search empty list");
@@ -253,6 +277,8 @@ bool AdminStore::search_username(string username)
 
 void AdminStore::deleteAdmin(string id)
 {
+    if (!id.empty())
+        id[0] = static_cast<char>(toupper(static_cast<unsigned char>(id[0])));
     if (admin_head == nullptr)
     {
         throw runtime_error("Cannot delete from empty list");
@@ -335,45 +361,24 @@ void AdminStore::display()
 
 void AccountStore::saveCustomers()
 {
-    ofstream CustomerOut("data/customers.txt");
-    if (!CustomerOut.is_open())
-    {
-        throw runtime_error("Error opening file for writing");
-    }
-    else
-    {
-        Cnode* current = C.getCustomerHead();
-        CustomerOut << "Id" << "|" << "Name" << "|" << "Username" << "|" << "Password" << endl;
-        while (current != nullptr)
-        {
-            CustomerOut << current->C.getId() << "|";
-            CustomerOut << current->C.getName() << "|";
-            CustomerOut << current->C.getUsername() << "|";
-            CustomerOut << current->C.getPassword() << "|" << endl;
-            current = current->next;
-        }
-    }
+    SafeFile file("data/customers.txt");
+    ofstream& out = file.output();
+    out << "Id|Name|Username|Password\n";
+    for (Cnode* current = C.getCustomerHead(); current != nullptr; current = current->next)
+        out << current->C.getId() << '|' << current->C.getName() << '|'
+            << current->C.getUsername() << '|' << current->C.getPassword() << "|\n";
+    file.commit();
 }
 
 void AccountStore::saveAdmins()
 {
-    ofstream AdminOut("data/admins.txt");
-    if (!AdminOut.is_open())
-    {
-        throw runtime_error("Error opening file for writing");
-    }
-    else
-    {
-        Anode* current = A.getAdminHead();
-        AdminOut << "Id" << "|" << "Username" << "|" << "Password" << endl;
-        while (current != nullptr)
-        {
-            AdminOut << current->A.getId() << "|";
-            AdminOut << current->A.getUsername() << "|";
-            AdminOut << current->A.getPassword() << "|" << endl;
-            current = current->next;
-        }
-    }
+    SafeFile file("data/admins.txt");
+    ofstream& out = file.output();
+    out << "Id|Username|Password\n";
+    for (Anode* current = A.getAdminHead(); current != nullptr; current = current->next)
+        out << current->A.getId() << '|' << current->A.getUsername() << '|'
+            << current->A.getPassword() << "|\n";
+    file.commit();
 }
 
 void AccountStore::loadCustomers()
@@ -509,11 +514,15 @@ void AccountStore::loadAdmins()
 
 void AccountStore::registerCustomer(string name, string username, string password)
 {
-    if (name.empty() || username.empty())
+    if (name.find_first_not_of(" \t\r\n") == string::npos ||
+        username.find_first_not_of(" \t\r\n") == string::npos ||
+        name.find_first_of("|\r\n") != string::npos ||
+        username.find_first_of("|\r\n") != string::npos ||
+        password.find_first_of("|\r\n") != string::npos)
     {
-        throw runtime_error("Name and username cannot be empty");
+        throw runtime_error("Invalid name, username or password");
     }
-    if (C.search_username(username) == true)
+    if (C.search_username(username) || A.search_username(username))
     {
         throw runtime_error("username already taken");
     }
@@ -524,11 +533,18 @@ void AccountStore::registerCustomer(string name, string username, string passwor
     string id = C.generateId();
     Customer customer(id, name, username, password);
     C.insert(customer);
+    try { saveCustomers(); }
+    catch (...) { C.deleteCustomer(id); throw; }
 }
 
 void AccountStore::registerAdmin(string username, string password)
 {
-    if (A.search_username(username) == true)
+    if (username.find_first_not_of(" \t\r\n") == string::npos || username.find_first_of("|\r\n") != string::npos ||
+        password.find_first_of("|\r\n") != string::npos)
+    {
+        throw runtime_error("Invalid username or password");
+    }
+    if (A.search_username(username) || C.search_username(username))
     {
         throw runtime_error("username already taken");
     }
@@ -539,18 +555,28 @@ void AccountStore::registerAdmin(string username, string password)
     string id = A.generateId();
     Admin admin(id, username, password);
     A.insert(admin);
+    try { saveAdmins(); }
+    catch (...) { A.deleteAdmin(id); throw; }
 }
 
 Session AccountStore::signInCustomer(string username, string password)
 {
     try
     {
-        Customer customer = C.search_username_password(username, password);
-        Session S = Session(customer.getId(), CUSTOMER);
-        return S;
+        Customer& customer = C.search_username_password(username, password);
+        return Session(customer.getId(), CUSTOMER);
     }
-    catch (const runtime_error& e)
+    catch (const runtime_error&)
     {
+        try
+        {
+            Customer& customer = C.search(username);
+            if (customer.getPassword() == password)
+                return Session(customer.getId(), CUSTOMER);
+        }
+        catch (const runtime_error&)
+        {
+        }
         throw runtime_error("invalid credentials, try again ");
     }
 }
@@ -559,12 +585,20 @@ Session AccountStore::signInAdmin(string username, string password)
 {
     try
     {
-        Admin admin = A.search_username_password(username, password);
-        Session S = Session(admin.getId(), ADMIN);
-        return S;
+        Admin& admin = A.search_username_password(username, password);
+        return Session(admin.getId(), ADMIN);
     }
-    catch (const runtime_error& e)
+    catch (const runtime_error&)
     {
+        try
+        {
+            Admin& admin = A.search(username);
+            if (admin.getPassword() == password)
+                return Session(admin.getId(), ADMIN);
+        }
+        catch (const runtime_error&)
+        {
+        }
         throw runtime_error("invalid credentials, try again ");
     }
 }

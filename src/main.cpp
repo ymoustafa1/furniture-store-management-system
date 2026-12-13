@@ -121,19 +121,31 @@ void customerMenu(const Session& session, ProductList& inventory,
                     inventory.displayProducts(true);
                     break;
                 case 2:
-                    // TODO: Read product ID and quantity, call orders.buyProduct and display the new order ID.
-                    cout << "Not implemented yet.\n";
-                    break;
+                {
+                    string productId = readLine("Product ID: ");
+                    int quantity = readInt("Quantity: ");
+                    string newOrderId;
+                    orders.buyProduct(session, productId, quantity, inventory, newOrderId);
+                    cout << "New order id is: " << newOrderId;
+                }
+                break;
                 case 3:
-                    // TODO: Read order ID and quantity, then call returns.returnProduct.
-                    cout << "Not implemented yet.\n";
-                    break;
+                {
+                    string orderId = readLine("Order ID: ");
+                    int quantity = readInt("Quantity to return: ");
+                    returns.returnProduct(session, orderId, quantity, inventory, orders);
+                    cout << "Return successful";
+                }
+                break;
+                  
                 case 4:
                     orders.displayReceipt(session);
                     break;
                 case 5:
-                    // TODO: Read order ID and call reports.displayDeliveryStatus.
-                    cout << "Not implemented yet.\n";
+                {
+                    string orderId = readLine("Order ID: ");
+                    reports.displayDeliveryStatus(session, orderId, orders);
+                }
                     break;
                 case 0:
                     return;

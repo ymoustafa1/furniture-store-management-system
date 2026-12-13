@@ -125,32 +125,38 @@ void CustomerStore::deleteCustomer(string id)
 
 string CustomerStore::generateId()
 {
-    int maxId = -1;
+    int counter = 1;
 
-    Cnode* current = customer_head;
-    while (current != nullptr)
+    while (true)
     {
-        string idStr = current->C.getId();
-        if (idStr.size() > 1)
-        {
-            idStr.erase(0, 1);
-            try
-            {
-                int idNum = stoi(idStr);
-                if (idNum > maxId)
-                {
-                    maxId = idNum;
-                }
-            }
-            catch (const exception&)
-            {
-            }
-        }
-        current = current->next;
-    }
+        string number = to_string(counter);
 
-    int nextNum = maxId + 1;
-    return "C00" + to_string(nextNum);
+        if (number.length() < 4)
+        {
+            number = string(4 - number.length(), '0') + number;
+        }
+
+        string id = "C" + number;
+
+        bool exists = false;
+        Cnode* current = customer_head;
+
+        while (current != nullptr)
+        {
+            if (current->C.getId() == id)
+            {
+                exists = true;
+                break;
+            }
+
+            current = current->next;
+        }
+
+        if (!exists)
+            return id;
+
+        counter++;
+    }
 }
 
 void CustomerStore::display()
@@ -278,32 +284,38 @@ void AdminStore::deleteAdmin(string id)
 
 string AdminStore::generateId()
 {
-    int maxId = -1;
+    int counter = 1;
 
-    Anode* current = admin_head;
-    while (current != nullptr)
+    while (true)
     {
-        string idStr = current->A.getId();
-        if (idStr.size() > 1)
-        {
-            idStr.erase(0, 1);
-            try
-            {
-                int idNum = stoi(idStr);
-                if (idNum > maxId)
-                {
-                    maxId = idNum;
-                }
-            }
-            catch (const exception&)
-            {
-            }
-        }
-        current = current->next;
-    }
+        string number = to_string(counter);
 
-    int nextNum = maxId + 1;
-    return "A00" + to_string(nextNum);
+        if (number.length() < 4)
+        {
+            number = string(4 - number.length(), '0') + number;
+        }
+
+        string id = "A" + number;
+
+        bool exists = false;
+        Anode* current = admin_head;
+
+        while (current != nullptr)
+        {
+            if (current->A.getId() == id)
+            {
+                exists = true;
+                break;
+            }
+
+            current = current->next;
+        }
+
+        if (!exists)
+            return id;
+
+        counter++;
+    }
 }
 
 void AdminStore::display()
@@ -497,6 +509,10 @@ void AccountStore::loadAdmins()
 
 void AccountStore::registerCustomer(string name, string username, string password)
 {
+    if (name.empty() || username.empty())
+    {
+        throw runtime_error("Name and username cannot be empty");
+    }
     if (C.search_username(username) == true)
     {
         throw runtime_error("username already taken");

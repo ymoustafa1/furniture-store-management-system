@@ -65,7 +65,7 @@ bool ReturnService::returnProduct(const Session& session, const string& orderId,
         orders.saveOrders();
         inventory.saveProducts();
     }
-    catch (const runtime_error&)
+    catch (const exception&)
     {
 
         try
@@ -76,7 +76,7 @@ bool ReturnService::returnProduct(const Session& session, const string& orderId,
             orders.saveOrders();
             inventory.saveProducts();
         }
-        catch (const runtime_error&)
+        catch (const exception&)
         {
             throw runtime_error("Return failed and restoring previous data also failed.");
         }

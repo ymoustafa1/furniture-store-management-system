@@ -197,23 +197,34 @@ ProductNode::ProductNode(const Product& Data) {
 }
 
 
-string ProductList::generateId() {
-	string number = to_string(counter);
+string ProductList::generateId()
+{
+	int counter = 1;
 
-	if (number.length() < 4) {
-		number = string(4 - number.length(), '0') + number;
+	while (true)
+	{
+		string number = to_string(counter);
+
+		if (number.length() < 4)
+		{
+			number = string(4 - number.length(), '0') + number;
+		}
+
+		string id = "P" + number;
+
+		if (findProduct(id) == nullptr)
+		{
+			return id;
+		}
+
+		counter++;
 	}
-
-	counter++;
-	return "P" + number;
 }
-
 
 
 // ProductList - Constructor
 ProductList::ProductList() {
 	head = nullptr;
-	counter = 801;
 }
 
 
@@ -224,9 +235,6 @@ void ProductList::addProduct(const Product& draft, string& newId) {
 		throw invalid_argument("Invalid product data");
 	}
 
-	if (counter == INT_MAX) {
-		throw invalid_argument("Cannot add more products");
-	}
 
 	Product temp = draft;
 	string Id = generateId();
@@ -411,6 +419,10 @@ void ProductList::loadProducts() {
 		if (!product.isValid()) {
 			throw runtime_error("Invalid product data in products.txt: " + line);
 		}
+		if (findProduct(id) != nullptr)
+		{
+			throw runtime_error("Duplicate product ID: " + id);
+		}
 		ProductNode* newNode = new ProductNode(product);
 			if(head == nullptr ){
 				head = newNode;
@@ -421,10 +433,7 @@ void ProductList::loadProducts() {
 				last->Next = newNode;
 			}
 			
-			int number = stoi(id.substr(1));
-			if (number >= counter) {
-				counter = number + 1;
-			}
+
 		}
 
 	in.close();

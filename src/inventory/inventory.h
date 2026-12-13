@@ -74,7 +74,6 @@ struct ProductNode {
 class ProductList {
 private:
 	ProductNode* head;
-	int counter;
 
 	string generateId();
 

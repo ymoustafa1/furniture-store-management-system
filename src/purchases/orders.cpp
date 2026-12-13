@@ -1,4 +1,5 @@
 #include "orders.h"
+#include "../safe_file.h"
 #include <fstream>
 #include <sstream>
 #include <iomanip>
@@ -169,8 +170,8 @@ bool OrderList::buyProduct(const Session& session, const string& productId,
         throw runtime_error("Quantity must be greater than zero");
 
     Product* product = inventory.findProduct(productId);
-    if (product == nullptr || !product->getActive())
-        throw runtime_error("Product not found or inactive");
+    if (product == nullptr)
+        throw runtime_error("Product not found");
     if (quantity > product->getStock())
         throw runtime_error("Not enough stock");
 
@@ -239,9 +240,8 @@ void OrderList::displayReceipt(const Session& session, ostream& out) const
 
 void OrderList::saveOrders() const
 {
-    ofstream out("data/orders.txt");
-    if (!out.is_open())
-        throw runtime_error("Failed to open orders.txt for writing");
+    SafeFile file("data/orders.txt");
+    ofstream& out = file.output();
 
     const OrderNode* current = head;
     while (current != nullptr)
@@ -257,9 +257,7 @@ void OrderList::saveOrders() const
             << order.getDeliveryStatus() << '\n';
         current = current->Next;
     }
-    out.close();
-    if (!out)
-        throw runtime_error("Failed to write orders.txt");
+    file.commit();
 }
 
 void OrderList::loadOrders()

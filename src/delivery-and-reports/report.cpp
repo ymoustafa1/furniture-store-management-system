@@ -88,7 +88,7 @@ void DeliveryReports::lowStockReport(int threshold,
     });
 
     if (matchCount == 0) {
-        cout << "No active products found with stock below " << threshold << '\n';
+        cout << "No products found with stock below " << threshold << '\n';
     }
 }
 
@@ -98,16 +98,16 @@ bool DeliveryReports::customerOrderCount(const string& customerId,
                                          int& count) const {
     count = 0;
 
-    // AccountStore::findCustomer returns a reference and throws if not found.
+    string storedCustomerId;
     try {
-        accounts.findCustomer(customerId);
+        storedCustomerId = accounts.findCustomer(customerId).getId();
     } catch (const runtime_error&) {
         cout << "Customer ID " << customerId << " does not exist.\n";
         return false;
     }
 
     orders.visitOrders([&](const Order& order) {
-        if (order.getCustomerId() == customerId) {
+        if (order.getCustomerId() == storedCustomerId) {
             count++;
         }
     });

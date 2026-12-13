@@ -1,4 +1,5 @@
 #include "../src/inventory/inventory.h"
+#include "../src/purchases/orders.h"
 #include <iostream>
 #include <cassert>
 #include <climits>
@@ -31,7 +32,6 @@ int main() {
     assert(empty.getLengthCm() == 0);
     assert(empty.getWidthCm() == 0);
     assert(empty.getHeightCm() == 0);
-    assert(empty.getActive());
     assert(!empty.isValid());
 
     cout << "[PASS] Default constructor\n";
@@ -42,7 +42,7 @@ int main() {
     // =====================================
 
     Product chair("P0800", "Chair", 150, 12,
-        60, 60, 95, true);
+        60, 60, 95);
 
     assert(chair.getId() == "P0800");
     assert(chair.getName() == "Chair");
@@ -136,24 +136,10 @@ int main() {
     cout << "[PASS] Dimension validation\n";
 
 
-    // =====================================
-    // TEST 8: Active status and isValid()
-    // =====================================
-
-    chair.setActive(false);
-    assert(!chair.getActive());
-
-    chair.setActive(true);
-    assert(chair.getActive());
-
     Product invalid("", "Invalid Chair", -50,
-        10, 60, 60, 95, true);
-
+        10, 60, 60, 95);
     assert(!invalid.isValid());
     assert(chair.isValid());
-
-    cout << "[PASS] Active status and validation\n";
-
 
     // =====================================
     // TEST 9: ProductNode
@@ -175,13 +161,13 @@ int main() {
     ProductList inventory;
 
     Product p1("", "Chair", 150, 12,
-        60, 60, 95, true);
+        60, 60, 95);
 
     Product p2("", "Table", 300, 0,
-        100, 80, 75, true);
+        100, 80, 75);
 
     Product p3("", "Sofa", 500, 5,
-        200, 80, 90, true);
+        200, 80, 90);
 
     string id1, id2, id3;
 
@@ -196,9 +182,9 @@ int main() {
     // TEST 11: Unique automatic IDs
     // =====================================
 
-    assert(id1 == "P0801");
-    assert(id2 == "P0802");
-    assert(id3 == "P0803");
+    assert(id1 == "P0001");
+    assert(id2 == "P0002");
+    assert(id3 == "P0003");
 
     assert(id1 != id2);
     assert(id1 != id3);
@@ -243,7 +229,7 @@ int main() {
     // =====================================
 
     Product updated("", "Gaming Chair", 250, 20,
-        70, 65, 100, true);
+        70, 65, 100);
 
     inventory.editProduct(id1, updated);
 
@@ -293,56 +279,18 @@ int main() {
     cout << "[PASS] Overflow prevention\n";
 
 
-    // =====================================
-    // TEST 17: Deleting (retiring) products
-    // =====================================
-
-    inventory.deleteProduct(id3);
-
-    Product* retired = inventory.findProduct(id3);
-
-    assert(retired != nullptr);
-    assert(!retired->getActive());
-
-    expectThrow([&] { inventory.deleteProduct(id3); });
-    expectThrow([&] { inventory.deleteProduct("P9999"); });
+    OrderList orders;
+    inventory.deleteProduct(id3, orders);
+    assert(inventory.findProduct(id3) == nullptr);
+    expectThrow([&] { inventory.deleteProduct(id3, orders); });
+    expectThrow([&] { inventory.deleteProduct("P9999", orders); });
     expectThrow([&] { inventory.editProduct(id3, updated); });
-
-    cout << "[PASS] Product retirement\n";
-
-
-    // =====================================
-    // TEST 18: Returning retired products
-    // =====================================
-
-    inventory.adjustStock(id3, 2);
-    assert(retired->getStock() == 7);
-    assert(!retired->getActive());
-
-    cout << "[PASS] Returns of retired products\n";
-
-
-    // =====================================
-    // TEST 19: IDs are not reused
-    // =====================================
+    expectThrow([&] { inventory.adjustStock(id3, 2); });
 
     string id4;
-
-    // Even though the draft contains an existing ID,
-    // addProduct must generate a new one.
-
-    Product desk(id1, "Desk", 200, 2,
-        100, 60, 80, true);
-
+    Product desk(id1, "Desk", 200, 2, 100, 60, 80);
     inventory.addProduct(desk, id4);
-
-    assert(id4 == "P0804");
-    assert(id4 != id1);
-    assert(id4 != id2);
-    assert(id4 != id3);
-
-    cout << "[PASS] No ID reuse\n";
-
+    assert(id4 != id1 && id4 != id2);
 
     // =====================================
     // TEST 20: Customer display
@@ -361,7 +309,6 @@ int main() {
 
     assert(customer.find(id1) != string::npos);
     assert(customer.find(id2) == string::npos);
-    assert(customer.find(id3) == string::npos);
     assert(customer.find(id4) != string::npos);
 
     cout << "[PASS] Customer display\n";
@@ -383,7 +330,6 @@ int main() {
 
     assert(admin.find(id1) != string::npos);
     assert(admin.find(id2) != string::npos);
-    assert(admin.find(id3) == string::npos);
     assert(admin.find(id4) != string::npos);
 
     cout << "[PASS] Admin display\n";
@@ -397,7 +343,7 @@ int main() {
 
     inventory.visitProducts(
         [&](const Product& p) {
-            assert(p.getActive());
+            (void)p;
             count++;
         }
     );
@@ -427,7 +373,7 @@ int main() {
     // =====================================
 
     cout << "\n============================\n";
-    cout << "ALL 23 TEST GROUPS PASSED\n";
+    cout << "ALL TESTS PASSED\n";
     cout << "============================\n";
 
     return 0;

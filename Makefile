@@ -1,8 +1,8 @@
 CXX ?= g++
 CPPFLAGS += -Isrc/inventory -Isrc/accounts -Isrc/purchases -Isrc/returns -Isrc/delivery-and-reports
 CXXFLAGS ?= -std=c++17 -Wall -Wextra -Wpedantic
-SOURCES := $(wildcard src/*.cpp src/*/*.cpp)
-HEADERS := $(wildcard src/*/*.h)
+SOURCES := $(filter-out src/menu-integration/main.cpp,$(wildcard src/*.cpp src/*/*.cpp))
+HEADERS := $(wildcard src/*.h src/*/*.h)
 
 .PHONY: all clean
 all: build/furniture-store

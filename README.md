@@ -12,11 +12,11 @@ A menu-driven C++17 project for managing furniture inventory, customer accounts,
 
 | Member | Folder | Scope |
 | --- | --- | --- |
-| Kenzy | [inventory/](src/inventory/) | Add, edit, retire, and display furniture. Validate length, width, and height. Customers see active products in stock. Admins see all active products. Keep retired records for past orders and returns. |
+| Kenzy | [inventory/](src/inventory/) | Add, edit, delete, and display furniture. Validate length, width, and height. Customers see products in stock; admins see all products. |
 | Ali | [accounts/](src/accounts/) | Register customers with unique usernames, authenticate customers and admins, and clear the session on logout. |
 | Youssef | [purchases/](src/purchases/) | Check stock before purchasing, deduct stock, and save the order. Store the product name and unit price at purchase so receipts survive catalog edits. Show each customer their own purchases. |
 | Malek | [returns/](src/returns/) | Verify the customer owns the order. Cap returns at the purchased quantity minus earlier returns, restore stock, and save the updated return total. |
-| Amira | [delivery-and-reports/](src/delivery-and-reports/) | Let admins set delivery status and customers view the status of their own orders. Report active products strictly below a stock threshold and count orders for a valid customer, including orders with returns. |
+| Amira | [delivery-and-reports/](src/delivery-and-reports/) | Let admins set delivery status and customers view the status of their own orders. Report products strictly below a stock threshold and count orders for a valid customer, including orders with returns. |
 
 Work in your assigned folder on a separate branch. Verify your part before connecting it to the shared menu in [menu-integration/](src/menu-integration/). Kenzy owns product storage, Ali owns account storage, and Youssef owns order storage. Purchases and returns update both inventory and orders. If either save fails, restore the prior values and report the failure.
 
@@ -26,12 +26,12 @@ Use four singly linked lists, one per file. Load the lists before opening the me
 
 | File | Fields in order |
 | --- | --- |
-| [products.txt](data/products.txt) | id, name, pricePiastres, stock, lengthCm, widthCm, heightCm, active |
+| [products.txt](data/products.txt) | id, name, pricePiastres, stock, lengthCm, widthCm, heightCm |
 | [customers.txt](data/customers.txt) | id, name, username, password |
 | [admins.txt](data/admins.txt) | id, username, password |
 | [orders.txt](data/orders.txt) | id, customerId, productId, productName, unitPricePiastres, quantity, returnedQuantity, deliveryStatus |
 
-Store prices in integer piastres and dimensions in positive whole centimetres. Use `1` for active products and `0` for retired ones. Orders start as `pending` and can be marked `delivered`. Start product, customer, and order IDs at `P0801`, `C0801`, and `O0801`. On restart, continue above the highest saved suffix for each list, including retired products.
+Store prices in integer piastres and dimensions in positive whole centimetres. Orders start as `pending` and can be marked `delivered`. Start product, customer, and order IDs at `P0801`, `C0801`, and `O0801`. On restart, continue above the highest saved suffix for each list.
 
 ## Build and team checks
 

@@ -1,3 +1,4 @@
 Id|Name|Username|Password
 C0801|Ali|aliali|hi123|
 C0802|youssef|user|0000|
+C0001|Kenzy gouda|Kenzy|12345678|

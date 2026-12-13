@@ -265,15 +265,18 @@ void ProductList::addProduct(const Product& draft, string& newId) {
 
 //ProductList - delete product
 void ProductList::deleteProduct(const string& Id, const OrderList& orders) {
+    string searchId = Id;
+    for (char& ch : searchId)
+        ch = static_cast<char>(toupper(static_cast<unsigned char>(ch)));
     bool ordered = false;
     orders.visitOrders([&](const Order& order) {
-        if (order.getProductId() == Id)
+        if (order.getProductId() == searchId)
             ordered = true;
     });
     if (ordered)
         throw invalid_argument("Cannot delete a product that has been ordered");
     ProductNode** link = &head;
-    while (*link != nullptr && (*link)->data.getId() != Id)
+    while (*link != nullptr && (*link)->data.getId() != searchId)
         link = &(*link)->Next;
     if (*link == nullptr)
         throw invalid_argument("Product not found");
@@ -306,9 +309,13 @@ void ProductList::adjustStock(const string& Id, int delta) {
 
 //ProductList - find a product
 Product* ProductList::findProduct(const string& Id) {
+	string searchId = Id;
+	for (char& ch : searchId) {
+		ch = static_cast<char>(toupper(static_cast<unsigned char>(ch)));
+	}
 	ProductNode* current = head;
 	while (current != nullptr) {
-		if (current->data.getId() == Id) {
+		if (current->data.getId() == searchId) {
 			return &current->data;
 		}
 		current = current->Next;

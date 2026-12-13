@@ -5,6 +5,7 @@
 #include <iomanip>
 #include <cmath>
 #include <climits>
+#include <cctype>
 
 Order::Order()
 {
@@ -113,10 +114,13 @@ string OrderList::generateId() const
 
 Order* OrderList::findOrder(const string& id)
 {
+    string normalizedId = id;
+    for (char& ch : normalizedId)
+        ch = static_cast<char>(toupper(static_cast<unsigned char>(ch)));
     OrderNode* current = head;
     while (current != nullptr)
     {
-        if (current->data.getId() == id)
+        if (current->data.getId() == normalizedId)
             return &current->data;
         current = current->Next;
     }
@@ -125,10 +129,13 @@ Order* OrderList::findOrder(const string& id)
 
 const Order* OrderList::findOrder(const string& id) const
 {
+    string normalizedId = id;
+    for (char& ch : normalizedId)
+        ch = static_cast<char>(toupper(static_cast<unsigned char>(ch)));
     const OrderNode* current = head;
     while (current != nullptr)
     {
-        if (current->data.getId() == id)
+        if (current->data.getId() == normalizedId)
             return &current->data;
         current = current->Next;
     }
@@ -176,7 +183,7 @@ bool OrderList::buyProduct(const Session& session, const string& productId,
         throw runtime_error("Not enough stock");
 
     string id = generateId();
-    Order order(id, session.getAccountId(), productId, product->getName(),
+    Order order(id, session.getAccountId(), product->getId(), product->getName(),
                 product->getPrice(), quantity, 0, "pending");
     OrderNode* newNode = new OrderNode(order);
     int previousStock = product->getStock();

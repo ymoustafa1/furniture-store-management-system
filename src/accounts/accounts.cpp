@@ -3,6 +3,18 @@
 #include <cctype>
 #include <sstream>
 
+static bool sameUsername(const string& left, const string& right)
+{
+    if (left.size() != right.size())
+        return false;
+    for (size_t i = 0; i < left.size(); ++i)
+        if (tolower(static_cast<unsigned char>(left[i])) !=
+            tolower(static_cast<unsigned char>(right[i])))
+            return false;
+    return true;
+}
+
+
 Customer::Customer(string id, string name, string username, string password)
 {
     this->name = name;
@@ -69,7 +81,7 @@ Customer& CustomerStore::search_username_password(string username, string passwo
     Cnode* current = customer_head;
     while (current != nullptr)
     {
-        if (current->C.getUsername() == username && current->C.getPassword() == password)
+        if (sameUsername(current->C.getUsername(), username) && current->C.getPassword() == password)
         {
             return current->C;
         }
@@ -88,7 +100,7 @@ bool CustomerStore::search_username(string username)
     Cnode* current = customer_head;
     while (current != nullptr)
     {
-        if (current->C.getUsername() == username)
+        if (sameUsername(current->C.getUsername(), username))
         {
             return true;
         }
@@ -247,7 +259,7 @@ Admin& AdminStore::search_username_password(string username, string password)
     Anode* current = admin_head;
     while (current != nullptr)
     {
-        if (current->A.getUsername() == username && current->A.getPassword() == password)
+        if (sameUsername(current->A.getUsername(), username) && current->A.getPassword() == password)
         {
             return current->A;
         }
@@ -266,7 +278,7 @@ bool AdminStore::search_username(string username)
     Anode* current = admin_head;
     while (current != nullptr)
     {
-        if (current->A.getUsername() == username)
+        if (sameUsername(current->A.getUsername(), username))
         {
             return true;
         }

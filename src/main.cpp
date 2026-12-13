@@ -14,6 +14,7 @@ using namespace std;
 string readLine(const string& prompt);
 int readInt(const string& prompt);
 double readPrice(const string& prompt);
+bool retryAction(const string& menu);
 void login(AccountStore& accounts, ProductList& inventory, OrderList& orders,
            ReturnService& returns, DeliveryReports& reports);
 void customerMenu(const Session& session, ProductList& inventory,
@@ -135,59 +136,107 @@ void customerMenu(const Session& session, ProductList& inventory,
              << "3. Return a product\n"
              << "4. Display my receipts\n"
              << "5. View delivery status\n"
+             << "6. Search products by name\n"
              << "0. Logout\n";
 
+        int choice;
         try
         {
-            switch (readInt("Enter choice: "))
-            {
-                case 1:
-                    inventory.displayProducts(true);
-                    break;
-                case 2:
-                {
-                    string productId = readLine("Product ID: ");
-                    for (char& ch : productId)
-                        ch = static_cast<char>(toupper(static_cast<unsigned char>(ch)));
-                    int quantity = readInt("Quantity: ");
-                    string newOrderId;
-                    orders.buyProduct(session, productId, quantity, inventory, newOrderId);
-                    cout << "New order id is: " << newOrderId;
-                }
-                break;
-                case 3:
-                {
-                    string orderId = readLine("Order ID: ");
-                    for (char& ch : orderId)
-                        ch = static_cast<char>(toupper(static_cast<unsigned char>(ch)));
-                    int quantity = readInt("Quantity to return: ");
-                    returns.returnProduct(session, orderId, quantity, inventory, orders);
-                    cout << "Return successful";
-                }
-                break;
-                  
-                case 4:
-                    orders.displayReceipt(session);
-                    break;
-                case 5:
-                {
-                    string orderId = readLine("Order ID: ");
-                    for (char& ch : orderId)
-                        ch = static_cast<char>(toupper(static_cast<unsigned char>(ch)));
-                    reports.displayDeliveryStatus(session, orderId, orders);
-                }
-                    break;
-                case 0:
-                    return;
-                default:
-                    cout << "Invalid choice.\n";
-            }
+            choice = readInt("Enter choice: ");
         }
         catch (const exception& e)
         {
             if (cin.eof() || cin.bad())
                 return;
             cout << e.what() << '\n';
+            continue;
+        }
+        if (choice == 0)
+            return;
+        if (choice < 1 || choice > 6)
+        {
+            cout << "Invalid choice.\n";
+            continue;
+        }
+
+        bool retry = true;
+        while (retry)
+        {
+            retry = false;
+            try
+            {
+                switch (choice)
+                {
+                    case 1:
+                        inventory.displayProducts(true);
+                        break;
+                    case 2:
+                    {
+                        string productId = readLine("Product ID: ");
+                        for (char& ch : productId)
+                            ch = static_cast<char>(toupper(static_cast<unsigned char>(ch)));
+                        int quantity = readInt("Quantity: ");
+                        string newOrderId;
+                        orders.buyProduct(session, productId, quantity, inventory, newOrderId);
+                        cout << "New order ID: " << newOrderId << '\n';
+                        break;
+                    }
+                    case 3:
+                    {
+                        string orderId = readLine("Order ID: ");
+                        for (char& ch : orderId)
+                            ch = static_cast<char>(toupper(static_cast<unsigned char>(ch)));
+                        int quantity = readInt("Quantity to return: ");
+                        returns.returnProduct(session, orderId, quantity, inventory, orders);
+                        cout << "Return successful.\n";
+                        break;
+                    }
+                    case 4:
+                        orders.displayReceipt(session);
+                        break;
+                    case 5:
+                    {
+                        string orderId = readLine("Order ID: ");
+                        for (char& ch : orderId)
+                            ch = static_cast<char>(toupper(static_cast<unsigned char>(ch)));
+                        if (!reports.displayDeliveryStatus(session, orderId, orders))
+                            throw runtime_error("Could not display delivery status.");
+                        break;
+                    }
+                    case 6:
+                    {
+                        string query = readLine("Product name: ");
+                        if (query.find_first_not_of(" \t") == string::npos)
+                            throw invalid_argument("Enter a product name to search.");
+                        for (char& ch : query)
+                            ch = static_cast<char>(tolower(static_cast<unsigned char>(ch)));
+                        bool found = false;
+                        inventory.visitProducts([&](const Product& product) {
+                            string name = product.getName();
+                            for (char& ch : name)
+                                ch = static_cast<char>(tolower(static_cast<unsigned char>(ch)));
+                            if (product.getStock() > 0 && name.find(query) != string::npos)
+                            {
+                                cout << '\n';
+                                product.display();
+                                found = true;
+                            }
+                        });
+                        if (!found)
+                            cout << "No available products match your search.\n";
+                        break;
+                    }
+                }
+            }
+            catch (const exception& e)
+            {
+                if (cin.eof() || cin.bad())
+                    return;
+                cout << e.what() << '\n';
+                retry = retryAction("customer");
+                if (cin.eof() || cin.bad())
+                    return;
+            }
         }
     }
 }
@@ -273,19 +322,37 @@ void adminMenu(const Session& session, AccountStore& accounts,
                                 int field = readInt("Enter choice: ");
                                 if (field == 0)
                                     break;
-                                Product draft = *product;
-                                switch (field)
+                                if (field < 1 || field > 6)
+                                    throw invalid_argument("Invalid choice.");
+                                bool retryField = true;
+                                while (retryField)
                                 {
-                                    case 1: draft.setName(readLine("New name: ")); break;
-                                    case 2: draft.setPrice(readPrice("New price (EGP): ")); break;
-                                    case 3: draft.setStock(readInt("New stock: ")); break;
-                                    case 4: draft.setLengthCm(readInt("New length (cm): ")); break;
-                                    case 5: draft.setWidthCm(readInt("New width (cm): ")); break;
-                                    case 6: draft.setHeightCm(readInt("New height (cm): ")); break;
-                                    default: throw invalid_argument("Invalid choice.");
+                                    retryField = false;
+                                    try
+                                    {
+                                        Product draft = *product;
+                                        switch (field)
+                                        {
+                                            case 1: draft.setName(readLine("New name: ")); break;
+                                            case 2: draft.setPrice(readPrice("New price (EGP): ")); break;
+                                            case 3: draft.setStock(readInt("New stock: ")); break;
+                                            case 4: draft.setLengthCm(readInt("New length (cm): ")); break;
+                                            case 5: draft.setWidthCm(readInt("New width (cm): ")); break;
+                                            case 6: draft.setHeightCm(readInt("New height (cm): ")); break;
+                                        }
+                                        inventory.editProduct(id, draft);
+                                        cout << "Product updated.\n";
+                                    }
+                                    catch (const exception& e)
+                                    {
+                                        if (cin.eof() || cin.bad())
+                                            return;
+                                        cout << e.what() << '\n';
+                                        retryField = retryAction("edit");
+                                        if (cin.eof() || cin.bad())
+                                            return;
+                                    }
                                 }
-                                inventory.editProduct(id, draft);
-                                cout << "Product updated.\n";
                             }
                             catch (const exception& e)
                             {
@@ -418,4 +485,25 @@ double readPrice(const string& prompt)
     long long whole = stoll(pounds);
     int piastres = fraction.empty() ? 0 : stoi(fraction) * (fraction.size() == 1 ? 10 : 1);
     return static_cast<double>(whole * 100 + piastres);
+}
+
+
+bool retryAction(const string& menu)
+{
+    while (true)
+    {
+        try
+        {
+            int choice = readInt("1. Retry  0. Back to " + menu + " menu: ");
+            if (choice == 0 || choice == 1)
+                return choice == 1;
+            cout << "Invalid choice.\n";
+        }
+        catch (const exception& e)
+        {
+            if (cin.eof() || cin.bad())
+                return false;
+            cout << e.what() << '\n';
+        }
+    }
 }

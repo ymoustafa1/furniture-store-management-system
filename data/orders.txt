@@ -1,3 +1,4 @@
+O0003|C0803|P0802|Study desk|1600|4|0|pending
 O0002|C0001|P0803|Bookshelf|1900|3|0|pending
 O0001|C0001|P0802|Study desk|1600|2|1|pending
 O0801|C0801|P0801|Office chair|1300|2|0|pending
